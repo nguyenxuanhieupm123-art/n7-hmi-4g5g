@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071426">
+  <title>HMI N7 · Điều khiển từ xa</title>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#071426;--panel:#10213a;--panel2:#0a192d;--line:#263c59;--text:#eaf2ff;--muted:#9bb0cb;--blue:#70c6ff;--green:#32d6a0;--red:#ff7183;--amber:#ffd078}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#142d4b 0,#071426 58%);color:var(--text);font:15px system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+    main{width:min(100%,980px);margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.brand{display:flex;gap:12px;align-items:center}.logo{width:46px;height:46px;border:1px solid #315477;border-radius:15px;display:grid;place-items:center;color:var(--blue);font-weight:900;background:#112a45}.brand h1{font-size:19px;letter-spacing:.7px;margin:0}.brand small,.muted{color:var(--muted)}.pill{display:inline-block;border:1px solid var(--line);border-radius:24px;padding:7px 12px;background:#0c1c31;font-size:12px}.pill.ok{color:var(--green);border-color:#286d5b}.pill.warn{color:var(--amber);border-color:#6f5b32}.pill.bad{color:var(--red);border-color:#753a48}
+    .panel{background:linear-gradient(145deg,#10213a,#0b1a2e);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:15px;box-shadow:0 12px 30px #0003}.panel h2{font-size:18px;margin:0 0 7px}.sub{color:var(--muted);font-size:13px;margin:0 0 15px}.connect-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}.field input{width:100%;padding:11px 12px;border:1px solid #304967;border-radius:10px;background:#071426;color:var(--text);font-size:14px;min-width:0}.actions{display:flex;gap:9px;align-items:end;margin-top:12px}.btn{border:1px solid #355170;background:#172e4a;color:var(--text);padding:11px 14px;border-radius:10px;font-weight:750;cursor:pointer}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.connect{background:#123c59;border-color:#2875a5}.btn.start{background:#0d4538;border-color:#187458;color:#a3ffe0}.btn.stop{background:#49222e;border-color:#81394c;color:#ffb4c0}.btn.reset{background:#45351a;border-color:#79602d;color:#ffdf9d}.hint{font-size:12px;color:var(--muted);margin:10px 0 0}.monitor{display:grid;grid-template-columns:1fr 160px;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px}.big{font-size:42px;font-weight:900;color:#9bd6ff;margin:12px 0 0}.tank{width:145px;height:140px;justify-self:center}.tank-frame{fill:#091a2c;stroke:#667d98;stroke-width:4}.tank-water{fill:url(#waterGradient);transition:all .4s ease}.tank-line{stroke:#526a85;stroke-width:2}.tank-label{fill:#ccdcf0;font:10px system-ui}.trend-wrap{background:#08172a;border:1px solid var(--line);border-radius:14px;padding:8px 10px 5px}.trend-svg{width:100%;height:155px;display:block;overflow:visible}.trend-grid{stroke:#263c54;stroke-width:1}.trend-line{fill:none;stroke:#55c8ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.trend-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;padding:2px 3px 0}.trend-count{font-size:11px;letter-spacing:1.5px;color:var(--blue);font-weight:800}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.buttons .reset{grid-column:1/-1}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.metric{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:18px;margin-top:5px;overflow-wrap:anywhere}.set-row{display:flex;gap:9px;align-items:end;flex-wrap:wrap;margin-top:12px}.set-row .field{flex:1;min-width:110px}.message{min-height:22px;margin-top:11px;font-size:13px}.message.ok{color:var(--green)}.message.bad{color:var(--red)}.log{max-height:150px;overflow:auto;color:var(--muted);font:12px ui-monospace,Consolas,monospace;white-space:pre-wrap}.foot{font-size:12px;color:var(--muted);line-height:1.6;margin:4px 2px}
+    @media(max-width:700px){main{padding:14px}.connect-grid{grid-template-columns:1fr 1fr}.connect-grid .host{grid-column:1/-1}.grid{grid-template-columns:1fr}.monitor{grid-template-columns:1fr 120px;padding:12px}.tank{width:115px}.trend-svg{height:130px}.metrics{grid-template-columns:repeat(2,1fr)}.brand h1{font-size:16px}.btn{padding:12px 8px}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="brand"><div class="logo">N7</div><div><h1>HMI ĐIỀU KHIỂN TỪ XA</h1><small>ESP32-S3 · EMQX · 4G/5G</small></div></div>
+    <span id="connection" class="pill warn">● CHƯA KẾT NỐI</span>
+  </header>
+
+  <section class="panel">
+    <h2>Kết nối broker</h2>
+    <p class="sub">ESP32 tiếp tục kết nối MQTT/TLS. Trang HMI kết nối bằng WebSocket bảo mật (WSS).</p>
+    <div class="connect-grid">
+      <div class="field host"><label for="host">Địa chỉ broker</label><input id="host" value="v2ff0002.ala.asia-southeast1.emqxsl.com" autocomplete="url"></div>
+      <div class="field"><label for="port">Cổng WSS</label><input id="port" value="8084" inputmode="numeric"></div>
+      <div class="field"><label for="username">Tài khoản MQTT</label><input id="username" autocomplete="username"></div>
+      <div class="field"><label for="password">Mật khẩu MQTT</label><input id="password" type="password" autocomplete="current-password"></div>
+    </div>
+    <div class="actions"><button id="connectBtn" class="btn connect" type="button">KẾT NỐI</button><button id="disconnectBtn" class="btn" type="button" disabled>NGẮT KẾT NỐI</button></div>
+    <p class="hint">Tài khoản và mật khẩu chỉ được dùng trong phiên hiện tại, không được lưu trong trang.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Trạng thái hệ thống</h2>
+    <p class="sub">Nhận dữ liệu cảm biến trực tiếp từ topic MQTT.</p>
+    <div class="monitor">
+      <div><span id="state" class="pill">ĐANG CHỜ DỮ LIỆU</span><div class="big"><span id="pct">--</span>%</div><div class="muted">Mực nước · ADC <span id="adc">--</span></div></div>
+      <svg class="tank" viewBox="0 0 180 160" role="img" aria-label="Mức nước"><defs><linearGradient id="waterGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#75d8ff"/><stop offset="1" stop-color="#168bd1"/></linearGradient><clipPath id="tankClip"><path d="M12 8V112a76 39 0 0 0 152 0V8z"/></clipPath></defs><g clip-path="url(#tankClip)"><rect id="waterFill" class="tank-water" x="12" y="112" width="152" height="0"/><line class="tank-line" x1="12" y1="34" x2="164" y2="34"/><line class="tank-line" x1="12" y1="60" x2="164" y2="60"/><line class="tank-line" x1="12" y1="86" x2="164" y2="86"/></g><path class="tank-frame" d="M12 8V112a76 39 0 0 0 152 0V8" fill="none"/><text class="tank-label" x="136" y="20">100%</text><text class="tank-label" x="140" y="104">0%</text></svg>
+    </div>
+    <div class="metrics" style="margin-top:10px">
+      <div class="metric"><small>Cảm biến tay · GPIO4</small><strong id="hand">--</strong></div>
+      <div class="metric"><small>Bơm · GPIO7</small><strong id="pump">--</strong></div>
+      <div class="metric"><small>Ngưỡng thấp</small><strong id="lowShow">--%</strong></div>
+      <div class="metric"><small>Ngưỡng cao</small><strong id="highShow">--%</strong></div>
+      <div class="metric"><small>Mã lỗi</small><strong id="error">--</strong></div>
+      <div class="metric"><small>Wi‑Fi ESP32</small><strong id="rssi">-- dBm</strong></div>
+    </div>
+    <p class="hint">Cập nhật gần nhất: <span id="updated">chưa có</span> · MQTT ESP32: <span id="mqttStatus">đang chờ</span></p>
+  </section>
+
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Xu hướng mức nước</h2><span id="trendCount" class="trend-count">0 / 60 MẪU</span></div>
+    <p class="sub">Cập nhật mỗi khi nhận trạng thái MQTT. Lịch sử được giữ tạm trong tab trình duyệt đang mở.</p>
+    <div class="trend-wrap"><svg class="trend-svg" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Biểu đồ xu hướng mức nước"><line class="trend-grid" x1="0" y1="12" x2="600" y2="12"/><line class="trend-grid" x1="0" y1="36" x2="600" y2="36"/><line class="trend-grid" x1="0" y1="60" x2="600" y2="60"/><line class="trend-grid" x1="0" y1="84" x2="600" y2="84"/><line class="trend-grid" x1="0" y1="108" x2="600" y2="108"/><polyline id="trendLine" class="trend-line" points=""/></svg></div>
+    <div class="trend-labels"><span>Thấp · 0%</span><span>50%</span><span>Đầy · 100%</span></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Điều khiển máy</h2><p class="sub">ESP32 vẫn kiểm tra điều kiện an toàn trước khi nhận lệnh.</p>
+      <div class="buttons"><button id="startBtn" class="btn start" type="button" disabled>START · BẮT ĐẦU</button><button id="stopBtn" class="btn stop" type="button" disabled>STOP · DỪNG</button><button id="resetBtn" class="btn reset" type="button" disabled>RESET LỖI</button></div>
+      <div id="feedback" class="message"></div>
+    </section>
+    <section class="panel">
+      <h2>Ngưỡng mực nước</h2><p class="sub">Thấp tối thiểu 5%, cao tối đa 95%, khoảng cách ít nhất 10%.</p>
+      <div class="set-row"><div class="field"><label for="low">Ngưỡng thấp (%)</label><input id="low" type="number" min="5" max="85" value="30"></div><div class="field"><label for="high">Ngưỡng cao (%)</label><input id="high" type="number" min="15" max="95" value="40"></div><button id="saveBtn" class="btn connect" type="button" disabled>LƯU NGƯỠNG</button></div>
+    </section>
+  </div>
+
+  <section class="panel"><h2>Phản hồi ESP32</h2><div id="log" class="log">Chưa có phản hồi.</div></section>
+  <p class="foot">Để dùng từ mạng di động ở ngoài nhà, hãy đưa file này lên một dịch vụ lưu trang tĩnh có HTTPS. Trang kết nối tới EMQX bằng WSS port 8084; không mở cổng HTTP của ESP32 ra Internet. Topic nhận: <code>n7/btl3/status</code>, <code>n7/btl3/ack</code>, <code>n7/btl3/availability</code>.</p>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const topics = {
+    status: 'n7/btl3/status',
+    command: 'n7/btl3/command',
+    setpoint: 'n7/btl3/setpoint',
+    ack: 'n7/btl3/ack',
+    availability: 'n7/btl3/availability'
+  };
+  let client = null;
+  const logLines = [];
+  const waterHistory = [];
+  const controls = ['startBtn','stopBtn','resetBtn','saveBtn'];
+
+  function addLog(text) {
+    logLines.unshift(new Date().toLocaleTimeString() + '  ' + text);
+    if (logLines.length > 12) logLines.pop();
+    $('log').textContent = logLines.join('\n');
+  }
+  function connected(on) {
+    const badge = $('connection');
+    badge.textContent = on ? '● ĐÃ KẾT NỐI MQTT' : '● CHƯA KẾT NỐI';
+    badge.className = 'pill ' + (on ? 'ok' : 'warn');
+    $('connectBtn').disabled = on;
+    $('disconnectBtn').disabled = !on;
+    controls.forEach(id => { $(id).disabled = !on; });
+  }
+  function updateTrend(value) {
+    waterHistory.push(Math.max(0, Math.min(100, Number(value) || 0)));
+    if (waterHistory.length > 60) waterHistory.shift();
+    const count = waterHistory.length;
+    const points = waterHistory.map((v, i) => {
+      const x = count < 2 ? 0 : i * 600 / (count - 1);
+      const y = 108 - v * 0.96;
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+    $('trendLine').setAttribute('points', points);
+    $('trendCount').textContent = count + ' / 60 MẪU';
+  }
+  function publish(topic, payload) {
+    if (!client || !client.connected) {
+      $('feedback').textContent = 'Hãy kết nối MQTT trước.';
+      $('feedback').className = 'message bad';
+      return;
+    }
+    client.publish(topic, payload, { qos: 0, retain: false }, err => {
+      $('feedback').textContent = err ? 'Gửi lệnh thất bại: ' + err.message : 'Đã gửi lệnh; đang chờ phản hồi ESP32.';
+      $('feedback').className = 'message ' + (err ? 'bad' : 'ok');
+      if (!err) addLog('Gửi ' + topic + '  ' + payload);
+    });
+  }
+  function showStatus(d) {
+    if (typeof d.water_pct === 'number') $('pct').textContent = d.water_pct;
+    if (typeof d.water_adc === 'number') $('adc').textContent = d.water_adc;
+    if (typeof d.hand === 'boolean') $('hand').textContent = d.hand ? 'CÓ TAY' : 'KHÔNG';
+    if (typeof d.pump === 'boolean') $('pump').textContent = d.pump ? 'ĐANG CHẠY' : 'ĐANG DỪNG';
+    if (typeof d.low_pct === 'number') { $('lowShow').textContent = d.low_pct + '%'; if (!$('low').matches(':focus')) $('low').value = d.low_pct; }
+    if (typeof d.high_pct === 'number') { $('highShow').textContent = d.high_pct + '%'; if (!$('high').matches(':focus')) $('high').value = d.high_pct; }
+    if (typeof d.error_code === 'string') $('error').textContent = d.error_code || 'KHÔNG';
+    if (typeof d.wifi_rssi === 'number') $('rssi').textContent = d.wifi_rssi + ' dBm';
+    if (typeof d.mqtt_connected === 'boolean') $('mqttStatus').textContent = d.mqtt_connected ? 'đã kết nối' : 'mất kết nối';
+    if (typeof d.state === 'string') $('state').textContent = d.state.toUpperCase();
+    const pct = Math.max(0, Math.min(100, Number(d.water_pct) || 0));
+    const height = 1.34 * pct;
+    $('waterFill').setAttribute('height', String(height));
+    $('waterFill').setAttribute('y', String(112 - height));
+    updateTrend(pct);
+    $('updated').textContent = new Date().toLocaleTimeString();
+  }
+  function parseMessage(topic, bytes) {
+    const text = new TextDecoder().decode(bytes);
+    if (topic === topics.availability) {
+      $('mqttStatus').textContent = text === 'online' ? 'đã kết nối' : 'ngoại tuyến';
+      addLog('ESP32: ' + text);
+      return;
+    }
+    let data;
+    try { data = JSON.parse(text); } catch { addLog('Payload không phải JSON từ ' + topic); return; }
+    if (topic === topics.status) showStatus(data);
+    if (topic === topics.ack) {
+      const ok = data.ok === true;
+      $('feedback').textContent = ok ? 'ESP32 đã nhận lệnh.' : 'ESP32 từ chối: ' + (data.ly_do || 'không rõ lý do');
+      $('feedback').className = 'message ' + (ok ? 'ok' : 'bad');
+      addLog('Phản hồi: ' + text);
+    }
+  }
+
+  $('connectBtn').addEventListener('click', () => {
+    if (typeof mqtt === 'undefined') {
+      $('feedback').textContent = 'Không tải được thư viện MQTT.js. Hãy kiểm tra Internet rồi tải lại trang.';
+      $('feedback').className = 'message bad';
+      return;
+    }
+    const host = $('host').value.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    const port = Number($('port').value);
+    const username = $('username').value.trim();
+    const password = $('password').value;
+    if (!host || !Number.isInteger(port) || port < 1 || port > 65535 || !username || !password) {
+      $('feedback').textContent = 'Nhập địa chỉ broker, cổng WSS, tài khoản và mật khẩu MQTT.';
+      $('feedback').className = 'message bad';
+      return;
+    }
+    $('feedback').textContent = 'Đang kết nối broker qua WSS…';
+    $('feedback').className = 'message';
+    const clientId = 'N7-HMI-' + Math.random().toString(16).slice(2, 10);
+    const url = 'wss://' + host + ':' + port + '/mqtt';
+    client = mqtt.connect(url, { clientId, username, password, clean: true, keepalive: 20, connectTimeout: 10000, reconnectPeriod: 3000, protocolVersion: 4 });
+    client.on('connect', () => {
+      connected(true);
+      $('password').value = '';
+      $('feedback').textContent = 'Đã kết nối broker; đang đăng ký topic…';
+      client.subscribe([topics.status, topics.ack, topics.availability], { qos: 0 }, err => {
+        if (err) {
+          $('feedback').textContent = 'Kết nối được nhưng đăng ký topic lỗi: ' + err.message;
+          $('feedback').className = 'message bad';
+        } else {
+          $('feedback').textContent = 'Đã kết nối và nhận các topic của hệ thống.';
+          $('feedback').className = 'message ok';
+        }
+      });
+    });
+    client.on('message', parseMessage);
+    client.on('reconnect', () => { connected(false); $('feedback').textContent = 'Đang thử kết nối lại…'; });
+    client.on('close', () => connected(false));
+    client.on('error', err => {
+      $('feedback').textContent = 'Không kết nối được. Kiểm tra WSS/8084, tài khoản và quyền topic.';
+      $('feedback').className = 'message bad';
+      addLog('MQTT lỗi: ' + err.message);
+    });
+  });
+  $('disconnectBtn').addEventListener('click', () => {
+    if (client) { client.end(true); client = null; }
+    connected(false);
+    $('feedback').textContent = 'Đã ngắt kết nối.';
+    $('feedback').className = 'message';
+  });
+  $('startBtn').addEventListener('click', () => {
+    if (confirm('Gửi lệnh START tới ESP32? ESP32 sẽ kiểm tra mức nước và liên động trước khi chạy.')) publish(topics.command, 'START');
+  });
+  $('stopBtn').addEventListener('click', () => publish(topics.command, 'STOP'));
+  $('resetBtn').addEventListener('click', () => {
+    if (confirm('Gửi lệnh RESET lỗi cạn nước tới ESP32?')) publish(topics.command, 'RESET');
+  });
+  $('saveBtn').addEventListener('click', () => {
+    const low = Number($('low').value), high = Number($('high').value);
+    if (!Number.isInteger(low) || !Number.isInteger(high) || low < 5 || low > 85 || high < 15 || high > 95 || high - low < 10) {
+      $('feedback').textContent = 'Ngưỡng không hợp lệ: thấp từ 5–85%, cao từ 15–95%, cách nhau ít nhất 10%.';
+      $('feedback').className = 'message bad';
+      return;
+    }
+    publish(topics.setpoint, JSON.stringify({ low_pct: low, high_pct: high }));
+  });
+  connected(false);
+})();
+</script>
+</body>
+</html>
